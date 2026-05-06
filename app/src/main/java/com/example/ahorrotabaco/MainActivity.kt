@@ -71,7 +71,7 @@ fun Greeting(modifier: Modifier = Modifier, viewModel: MainViewModel = viewModel
         LaunchedEffect(Unit) {
             while (true) {
                 currentTime = System.currentTimeMillis()
-                kotlinx.coroutines.delay(1000) // 1 segundo
+                kotlinx.coroutines.delay(10000) // 1 segundo
             }
         }
 
