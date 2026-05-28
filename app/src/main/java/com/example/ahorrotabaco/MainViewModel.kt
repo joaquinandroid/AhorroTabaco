@@ -70,27 +70,21 @@ class MainViewModel(application: Application): AndroidViewModel(application){
         pitillosAlDia: String,
         fechaInicioMillis: Long,
         horaInicio: Pair<Int, Int>,
-        currentTimeMillis: Long // Le pasamos el tiempo actual para el cálculo en vivo
+        currentTimeMillis: Long
     ): Double {
         return try {
             val precio = precioCajetilla.toDoubleOrNull() ?: 0.0
             val cantCajetilla = pitillosPorCajetilla.toIntOrNull() ?: 1
             val alDia = pitillosAlDia.toIntOrNull() ?: 0
 
-            if (precio == 0.0 || alDia == 0) return 0.0
+            if (precio == 0.0 || alDia == 0 || cantCajetilla <= 0) return 0.0
 
-            // Combinar fecha y hora guardada
-            val calendarInicio = java.util.Calendar.getInstance().apply {
-                timeInMillis = fechaInicioMillis
-                set(java.util.Calendar.HOUR_OF_DAY, horaInicio.first)
-                set(java.util.Calendar.MINUTE, horaInicio.second)
-                set(java.util.Calendar.SECOND, 0)
-            }
+            // CORRECCIÓN DE ZONA HORARIA
+            val tiempoInicioCorrecto = combinarFechaYHora(fechaInicioMillis, horaInicio)
 
-            val diferenciaMillis = currentTimeMillis - calendarInicio.timeInMillis
+            val diferenciaMillis = currentTimeMillis - tiempoInicioCorrecto
             if (diferenciaMillis < 0) return 0.0
 
-            // Cálculo: (Días transcurridos) * (Precio por pitillo) * (Pitillos diarios)
             val diasTranscurridos = diferenciaMillis.toDouble() / (1000 * 60 * 60 * 24)
             val precioPorPitillo = precio / cantCajetilla
 
@@ -100,15 +94,26 @@ class MainViewModel(application: Application): AndroidViewModel(application){
         }
     }
 
-    fun obtenerTiempoTranscurrido(fechaInicioMillis: Long, horaInicio: Pair<Int, Int>, currentTime: Long): String {
-        val calendarInicio = java.util.Calendar.getInstance().apply {
-            timeInMillis = fechaInicioMillis
-            set(java.util.Calendar.HOUR_OF_DAY, horaInicio.first)
-            set(java.util.Calendar.MINUTE, horaInicio.second)
-            set(java.util.Calendar.SECOND, 0)
+    private fun combinarFechaYHora(fechaMillisUtc: Long, horaMinutos: Pair<Int, Int>): Long {
+        val calendarUtc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+            timeInMillis = fechaMillisUtc
         }
+        return java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.YEAR, calendarUtc.get(java.util.Calendar.YEAR))
+            set(java.util.Calendar.MONTH, calendarUtc.get(java.util.Calendar.MONTH))
+            set(java.util.Calendar.DAY_OF_MONTH, calendarUtc.get(java.util.Calendar.DAY_OF_MONTH))
+            set(java.util.Calendar.HOUR_OF_DAY, horaMinutos.first)
+            set(java.util.Calendar.MINUTE, horaMinutos.second)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
 
-        val diferenciaMillis = currentTime - calendarInicio.timeInMillis
+    fun obtenerTiempoTranscurrido(fechaInicioMillis: Long, horaInicio: Pair<Int, Int>, currentTime: Long): String {
+        // CORRECCIÓN DE ZONA HORARIA
+        val tiempoInicioCorrecto = combinarFechaYHora(fechaInicioMillis, horaInicio)
+
+        val diferenciaMillis = currentTime - tiempoInicioCorrecto
 
         if (diferenciaMillis <= 0) return "0d 00h 00m 00s"
 

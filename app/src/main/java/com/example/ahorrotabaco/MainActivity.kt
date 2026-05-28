@@ -67,11 +67,11 @@ fun Greeting(modifier: Modifier = Modifier, viewModel: MainViewModel = viewModel
         val horaMinutos by viewModel.horaState.collectAsState()
         // --- ESTADO PARA EL CÁLCULO EN VIVO ---
         var currentTime by remember { mutableStateOf(System.currentTimeMillis()) }
-        // Este efecto se ejecuta una vez y actualiza el tiempo cada segundo
         LaunchedEffect(Unit) {
+            currentTime = System.currentTimeMillis() // Carga inicial inmediata
             while (true) {
-                currentTime = System.currentTimeMillis()
-                kotlinx.coroutines.delay(10000) // 1 segundo
+                kotlinx.coroutines.delay(10000) // Espera 10 segundos
+                currentTime = System.currentTimeMillis() // Actualiza
             }
         }
 
